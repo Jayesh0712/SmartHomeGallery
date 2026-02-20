@@ -1,8 +1,126 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Smart Hero Gallery
 
-# Getting Started
+A high-performance React Native gallery component for displaying images and videos in a 2-column layout with horizontal pagination.
 
->**Note**: Make sure you have completed the [React Native - Environment Setup](https://reactnative.dev/docs/environment-setup) instructions till "Creating a new application" step, before proceeding.
+## Features
+
+- API Integration : Fetches gallery data from external API
+- Smart Page Layout : 2-column layout (1 hero + 2 stacked tiles)
+- Video Preference : Places videos in left column, closest to 9:16 aspect ratio
+- Progressive Loading : Preview → Processed → Original fallback chain
+- Video Controls : Autoplay with poster thumbnails and retry functionality
+- Performance : Optimized for 100+ items with FlatList and memoization
+- Prefetching : Preloads next page content (Extra 1)
+- Viewability Control : Pauses videos when not visible (Extra 2)
+- Page Indicator : Dots showing current page position (Extra 4)
+- Nudge Button : First page scroll hint
+- Fullscreen Modal : Carousel view with zoom functionality
+- Error Handling : Robust fallbacks and retry mechanisms
+
+## Setup
+
+1. Install dependencies:
+```bash
+npm install
+```
+
+2. Run the app:
+```bash
+# Android
+npm run android
+
+# iOS
+npm run ios
+```
+
+## Architecture
+
+### buildPages Logic
+
+The `buildPages` function creates a deterministic layout following these rules:
+
+1.  Video Selection : For each page, selects the video with aspect ratio closest to 9:16 (0.5625) within a lookahead window
+2.  Layout Priority :
+   -  Column 1 (Left) : Selected video if available, otherwise an image
+   -  Column 2 (Right) : Two images stacked with equal height
+   -  Fallback : If not enough images, video moves to Column 2
+3.  Order Preservation : Maintains API order while satisfying layout constraints
+
+### Fallback Strategy
+
+ Images : Preview placeholder → Processed mobile → Original
+ Videos : Preview thumbnail → Processed thumbnail → Original thumbnail + Video file
+
+### Performance Optimizations
+
+-  FlatList : Horizontal list with paging and snap-to-page
+-  Memoization : React.memo for components and useCallback for functions
+-  Viewability : 60% threshold for video playback control
+-  Prefetching : Loads next page content when current page is visible
+-  Lazy Loading : Videos only render when page is visible
+
+## API Integration
+
+The app fetches from:
+```
+GET https://dev.iamalive.app/api/destinations/experience/learn-horse-riding-andtrot-down-a-private-forest-trail?fields=gallery
+```
+
+Response structure:
+```typescript
+{
+  data: {
+    gallery: GalleryItem[] // Array of images and videos
+  }
+}
+```
+
+## CDN Path Rules
+
+ Images :
+- Processed: `CDN_BASE + PROCESSED_MOBILE_PREFIX + src`
+- Original: `CDN_BASE + "/" + src`
+- Preview: `CDN_BASE + PREVIEW_PREFIX + src`
+
+ Videos :
+- Video: Same as images
+- Thumbnails: `src + ".webp"` with same prefix structure
+
+## Smart Cover Rule
+
+Media fills tiles with minimal cropping:
+- Uses `resizeMode="cover"` for tiles (fills container, may crop)
+- Uses `resizeMode="contain"` for fullscreen modal (shows full content)
+- Aspect ratios are preserved to minimize distortion
+
+## Extras Implemented
+
+1.  Prefetch : Preloads next page images and video thumbnails
+2.  Viewability Control : Videos pause when page is <60% visible
+4.  Page Indicator : Dot navigation showing current position
+
+## Future Improvements
+
+With more time, I would add:
+- Pinch-to-zoom with pan gesture (reanimated integration)
+- Unit tests for buildPages function
+- Loading skeleton states
+- Pull-to-refresh functionality
+- Video playback controls (play/pause, progress bar)
+- Image caching optimization
+- Error boundary implementation
+
+## Troubleshooting
+
+ API Issues : If API fails, the app falls back to mock data for testing
+ Video Playback : Videos show poster with retry on failure
+ Performance : Monitor console logs for prefetch and viewability events
+
+---
+
+# Getting Started (React Native Setup)
+
+> Note : Make sure you have completed the [React Native - Environment Setup](https://reactnative.dev/docs/environment-setup) instructions till "Creating a new application" step, before proceeding.
 
 ## Step 1: Start the Metro Server
 
@@ -41,39 +159,3 @@ npm run ios
 # OR using Yarn
 yarn ios
 ```
-
-If everything is set up _correctly_, you should see your new app running in your _Android Emulator_ or _iOS Simulator_ shortly provided you have set up your emulator/simulator correctly.
-
-This is one way to run your app — you can also run it directly from within Android Studio and Xcode respectively.
-
-## Step 3: Modifying your App
-
-Now that you have successfully run the app, let's modify it.
-
-1. Open `App.tsx` in your text editor of choice and edit some lines.
-2. For **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Developer Menu** (<kbd>Ctrl</kbd> + <kbd>M</kbd> (on Window and Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (on macOS)) to see your changes!
-
-   For **iOS**: Hit <kbd>Cmd ⌘</kbd> + <kbd>R</kbd> in your iOS Simulator to reload the app and see your changes!
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [Introduction to React Native](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you can't get this to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
